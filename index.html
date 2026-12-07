@@ -2,242 +2,440 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <!-- 검색 엔진에 노출되지 않도록 -->
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>성적 조회</title>
+  <meta name="theme-color" content="#0B1F3A">
+  <title>모두의 성적조회시스템</title>
+
+  <!-- 글꼴: Pretendard (한글 가독성이 좋은 무료 글꼴) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Tailwind 색상·글꼴 확장 (브랜드 색: 남색 + 골드 포인트)
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Pretendard Variable"', 'Pretendard', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { 50: '#EEF3FB', 100: '#D9E3F5', 600: '#1E3A6B', 700: '#132C55', 800: '#0E2343', 900: '#0B1F3A' },
+            brand: { 500: '#2F6BFF', 600: '#1E55E6', 700: '#1844B8' },
+            gold: { 400: '#D9B26B', 500: '#C8A15A' }
+          },
+          boxShadow: {
+            card: '0 10px 40px -12px rgba(11,31,58,.25)',
+            soft: '0 2px 12px rgba(11,31,58,.06)'
+          }
+        }
+      }
+    };
+  </script>
   <style>
+    body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+    /* 상단 히어로 배경: 남색 그라데이션 + 은은한 격자 무늬 */
+    .hero-bg {
+      background:
+        radial-gradient(1200px 400px at 85% -10%, rgba(47,107,255,.35), transparent 60%),
+        radial-gradient(800px 300px at 0% 120%, rgba(200,161,90,.18), transparent 60%),
+        linear-gradient(160deg, #0B1F3A 0%, #132C55 60%, #0E2343 100%);
+    }
+    .hero-grid {
+      background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, black, transparent);
+    }
+    /* 입력창 공통 */
+    .field { width: 100%; height: 52px; border: 1px solid #D5DCE8; border-radius: 12px; padding: 0 16px; font-size: 16px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+    .field:focus { outline: none; border-color: #2F6BFF; box-shadow: 0 0 0 4px rgba(47,107,255,.12); }
+    .field[readonly] { background: #F4F6FA; color: #5B6B82; }
+    .field-sm { height: 42px; font-size: 14px; border-radius: 10px; padding: 0 12px; }
+    textarea.field { height: auto; padding: 12px 16px; }
+    .label { display: block; font-size: 13px; font-weight: 600; color: #3B4A60; margin-bottom: 6px; }
+    /* 버튼 */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; border-radius: 12px; transition: background .15s, transform .05s, box-shadow .15s; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: #1E55E6; color: #fff; box-shadow: 0 6px 16px -6px rgba(30,85,230,.6); }
+    .btn-primary:hover { background: #1844B8; }
+    .btn-dark { background: #0B1F3A; color: #fff; }
+    .btn-dark:hover { background: #132C55; }
+    .btn-ghost { background: #fff; color: #23324A; border: 1px solid #D5DCE8; }
+    .btn-ghost:hover { background: #F4F6FA; }
+    .btn-lg { height: 54px; font-size: 16px; width: 100%; }
+    .btn-md { height: 42px; font-size: 14px; padding: 0 16px; }
+    .btn-sm { height: 34px; font-size: 13px; padding: 0 12px; border-radius: 9px; }
+    /* 단계 표시 */
+    .step { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #94A3B8; font-weight: 600; }
+    .step .dot { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; border: 2px solid #CBD5E1; font-size: 12px; background: #fff; }
+    .step.active { color: #0B1F3A; }
+    .step.active .dot { border-color: #1E55E6; background: #1E55E6; color: #fff; }
+    .step.done .dot { border-color: #1E55E6; color: #1E55E6; }
+    .step-line { flex: 1; height: 2px; background: #E2E8F0; min-width: 16px; }
     /* 토글 스위치 */
-    .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+    .switch { position: relative; display: inline-block; width: 50px; height: 28px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; transition: .2s; cursor: pointer; }
-    .slider:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
-    .switch input:checked + .slider { background: #2563eb; }
-    .switch input:checked + .slider:before { transform: translateX(20px); }
-    .tab-active { background: #2563eb; color: #fff; }
-    input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; outline-offset: 1px; }
+    .slider { position: absolute; inset: 0; background: #CBD5E1; border-radius: 999px; transition: .2s; cursor: pointer; }
+    .slider:before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+    .switch input:checked + .slider { background: #1E55E6; }
+    .switch input:checked + .slider:before { transform: translateX(22px); }
+    /* 탭 */
+    .seg-btn { padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #5B6B82; }
+    .seg-btn.active { background: #0B1F3A; color: #fff; }
+    .admin-tab { padding: 12px 4px; font-size: 15px; font-weight: 600; color: #6B7A90; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .admin-tab.active { color: #0B1F3A; border-color: #1E55E6; }
+    /* 등장 애니메이션 */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    .fade-up { animation: fadeUp .5s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes pop { 0% { transform: scale(.96); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .pop { animation: pop .25s ease-out both; }
+    /* 표 */
+    .tbl th { font-size: 12px; font-weight: 700; color: #5B6B82; background: #F6F8FB; padding: 10px 12px; white-space: nowrap; }
+    .tbl td { padding: 12px; border-top: 1px solid #EEF1F6; font-size: 14px; }
+    .tbl tr:hover td { background: #FAFBFD; }
+    /* 성적 결과 화면 캡처·인쇄 방지(완전 차단은 불가, 인쇄만 막음) */
+    @media print { #v-stu-grade, #v-adm { display: none !important; } body:after { content: "보안 정책상 인쇄할 수 없습니다."; } }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="bg-slate-50 min-h-screen text-slate-800">
+<body class="bg-[#F3F5F9] min-h-screen text-slate-800 flex flex-col">
 
 <!-- ======================================================================
-     상단 바: 학생 / 교사 모드 전환
+     상단 바
      ====================================================================== -->
-<header class="bg-white border-b sticky top-0 z-20">
-  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-    <h1 class="text-lg font-bold">📊 성적 조회</h1>
-    <nav class="flex gap-1 text-sm">
-      <button id="nav-student" class="px-3 py-1.5 rounded-lg tab-active">학생</button>
-      <button id="nav-admin" class="px-3 py-1.5 rounded-lg hover:bg-slate-100">교사</button>
-    </nav>
+<header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <a href="#" id="brand" class="flex items-center gap-2.5">
+      <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-navy-900 to-brand-600 grid place-items-center text-white font-extrabold text-sm shadow-soft">모</span>
+      <span class="leading-tight">
+        <span class="block font-extrabold text-navy-900 text-[15px] sm:text-base tracking-tight">모두의 성적조회시스템</span>
+        <span class="hidden sm:block text-[11px] text-slate-400 tracking-wide">SECURE GRADE INQUIRY SERVICE</span>
+      </span>
+    </a>
+    <div class="flex items-center gap-2">
+      <button id="btn-sec-open" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-navy-900 px-2 py-1" title="보안 안내">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>보안 안내
+      </button>
+      <nav class="flex bg-slate-100 rounded-xl p-1">
+        <button id="nav-student" class="seg-btn active">성적 조회</button>
+        <button id="nav-admin" class="seg-btn">교사</button>
+      </nav>
+    </div>
   </div>
 </header>
 
-<main class="max-w-5xl mx-auto px-4 py-6">
-
-  <!-- ====================== 학생 로그인 ====================== -->
-  <section id="v-stu-login" class="hidden">
-    <div class="max-w-md mx-auto bg-white rounded-2xl shadow p-6">
-      <h2 class="text-xl font-bold mb-1">학생 로그인</h2>
-      <p class="text-sm text-slate-500 mb-5">학년, 반, 번호, 이름을 입력하세요.</p>
-
-      <form id="f-identity" class="space-y-3" autocomplete="off">
-        <div class="grid grid-cols-3 gap-2">
-          <label class="text-sm">학년<input id="s-grade" type="number" min="1" max="6" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-          <label class="text-sm">반<input id="s-class" type="number" min="1" max="30" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-          <label class="text-sm">번호<input id="s-number" type="number" min="1" max="99" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        </div>
-        <label class="block text-sm">이름<input id="s-name" type="text" maxlength="20" required class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <button id="btn-identity" type="submit" class="w-full bg-blue-600 text-white rounded-lg py-2.5 font-semibold hover:bg-blue-700">다음</button>
-      </form>
-
-      <!-- 이미 비밀번호를 설정한 학생 -->
-      <form id="f-stu-login" class="hidden space-y-3 mt-4" autocomplete="off">
-        <label class="block text-sm">비밀번호<input id="s-pw" type="password" maxlength="30" required autocomplete="current-password" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <button type="submit" class="w-full bg-blue-600 text-white rounded-lg py-2.5 font-semibold hover:bg-blue-700">로그인</button>
-        <button type="button" data-back class="w-full text-sm text-slate-500 py-1">← 정보 다시 입력</button>
-      </form>
-
-      <!-- 최초 로그인: 비밀번호 설정 -->
-      <form id="f-stu-register" class="hidden space-y-3 mt-4" autocomplete="off">
-        <div class="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg p-3">
-          처음 로그인입니다. 앞으로 사용할 비밀번호를 정하세요.<br>잊어버리면 선생님께 초기화를 요청해야 합니다.
-        </div>
-        <label class="block text-sm">새 비밀번호 <span class="text-slate-400" id="pw-rule"></span><input id="s-newpw" type="password" maxlength="30" required autocomplete="new-password" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <label class="block text-sm">비밀번호 확인<input id="s-newpw2" type="password" maxlength="30" required autocomplete="new-password" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <button type="submit" class="w-full bg-emerald-600 text-white rounded-lg py-2.5 font-semibold hover:bg-emerald-700">비밀번호 설정하고 시작</button>
-        <button type="button" data-back class="w-full text-sm text-slate-500 py-1">← 정보 다시 입력</button>
-      </form>
+<!-- ======================================================================
+     히어로 (상단 남색 배너)
+     ====================================================================== -->
+<section class="hero-bg relative text-white">
+  <div class="hero-grid absolute inset-0"></div>
+  <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-28 sm:pt-14 sm:pb-32">
+    <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[12px] text-white/80 mb-4">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 암호화 통신 · 본인 확인 후 열람
     </div>
-  </section>
+    <h2 id="hero-title" class="text-[28px] sm:text-4xl font-extrabold tracking-tight leading-snug">성적 조회</h2>
+    <p id="hero-desc" class="mt-2 text-white/70 text-sm sm:text-base">본인 확인을 마친 학생만 자신의 성적과 선생님 피드백을 확인할 수 있습니다.</p>
+  </div>
+</section>
 
-  <!-- ====================== 학생 성적표 ====================== -->
-  <section id="v-stu-grade" class="hidden">
-    <div class="max-w-xl mx-auto">
-      <div class="flex justify-between items-center mb-4">
-        <h2 class="text-xl font-bold">내 성적</h2>
-        <div class="flex gap-2">
-          <button id="btn-stu-refresh" class="text-sm border rounded-lg px-3 py-1.5 bg-white hover:bg-slate-100">새로고침</button>
-          <button id="btn-stu-logout" class="text-sm border rounded-lg px-3 py-1.5 bg-white hover:bg-slate-100">로그아웃</button>
-        </div>
-      </div>
-      <div id="grade-content"></div>
-    </div>
-  </section>
+<main class="flex-1 relative -mt-20 sm:-mt-24 pb-12">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
 
-  <!-- ====================== 교사 로그인 ====================== -->
-  <section id="v-adm-login" class="hidden">
-    <div class="max-w-md mx-auto bg-white rounded-2xl shadow p-6">
-      <h2 class="text-xl font-bold mb-5">교사 로그인</h2>
-      <form id="f-adm-login" class="space-y-3" autocomplete="off">
-        <label class="block text-sm">아이디<input id="a-id" type="text" maxlength="30" required autocomplete="username" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <label class="block text-sm">비밀번호<input id="a-pw" type="password" maxlength="64" required autocomplete="current-password" class="mt-1 w-full border rounded-lg px-3 py-2"></label>
-        <button type="submit" class="w-full bg-slate-800 text-white rounded-lg py-2.5 font-semibold hover:bg-slate-900">로그인</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- ====================== 교사 대시보드 ====================== -->
-  <section id="v-adm" class="hidden">
-    <div class="flex flex-wrap gap-2 justify-between items-center mb-4">
-      <div class="flex gap-1 bg-white border rounded-xl p-1 text-sm">
-        <button data-tab="students" class="admin-tab px-3 py-1.5 rounded-lg tab-active">학생 관리</button>
-        <button data-tab="grades" class="admin-tab px-3 py-1.5 rounded-lg">성적 관리</button>
-        <button data-tab="release" class="admin-tab px-3 py-1.5 rounded-lg">공개 설정</button>
-        <button data-tab="account" class="admin-tab px-3 py-1.5 rounded-lg">계정</button>
-      </div>
-      <div class="flex gap-2 items-center text-sm">
-        <!-- 화면 공유·수업 중 노출을 막기 위해 기본은 이름을 가림 -->
-        <label class="flex items-center gap-1 cursor-pointer"><input id="chk-show-names" type="checkbox"> 이름 표시</label>
-        <button id="btn-adm-refresh" class="border rounded-lg px-3 py-1.5 bg-white hover:bg-slate-100">새로고침</button>
-        <button id="btn-adm-logout" class="border rounded-lg px-3 py-1.5 bg-white hover:bg-slate-100">로그아웃</button>
-      </div>
-    </div>
-
-    <!-- ---------- 탭: 학생 관리 ---------- -->
-    <div id="tab-students" class="admin-panel space-y-4">
-      <div class="grid md:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl shadow p-5">
-          <h3 class="font-bold mb-2">일괄 추가</h3>
-          <p class="text-xs text-slate-500 mb-2">CSV 파일(학년,반,번호,이름) 또는 엑셀에서 4개 열을 복사해 붙여넣으세요. 머리글 행은 있어도 됩니다.</p>
-          <input id="stu-file" type="file" accept=".csv,.txt" class="text-sm mb-2 w-full">
-          <textarea id="stu-paste" rows="6" class="w-full border rounded-lg p-2 text-sm font-mono" placeholder="1	1	1	홍길동&#10;1	1	2	김철수"></textarea>
-          <div class="flex justify-between items-center mt-2">
-            <span id="stu-preview" class="text-xs text-slate-500"></span>
-            <button id="btn-stu-upload" class="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm hover:bg-blue-700">일괄 추가</button>
+    <!-- ====================== 학생 로그인 ====================== -->
+    <section id="v-stu-login" class="hidden">
+      <div class="grid lg:grid-cols-[1fr_340px] gap-6 items-start">
+        <div class="bg-white rounded-3xl shadow-card p-6 sm:p-10 fade-up">
+          <!-- 단계 표시 -->
+          <div class="flex items-center gap-2 mb-8">
+            <div class="step active" id="st-1"><span class="dot">1</span><span class="hidden sm:inline">본인 확인</span></div>
+            <div class="step-line"></div>
+            <div class="step" id="st-2"><span class="dot">2</span><span class="hidden sm:inline">비밀번호</span></div>
+            <div class="step-line"></div>
+            <div class="step" id="st-3"><span class="dot">3</span><span class="hidden sm:inline">결과 확인</span></div>
           </div>
-        </div>
-        <div class="bg-white rounded-2xl shadow p-5">
-          <h3 class="font-bold mb-2">개별 추가 (전입생)</h3>
-          <form id="f-stu-add" class="space-y-2" autocomplete="off">
-            <div class="grid grid-cols-3 gap-2">
-              <input id="add-grade" type="number" min="1" max="6" placeholder="학년" required class="border rounded-lg px-3 py-2 text-sm">
-              <input id="add-class" type="number" min="1" max="30" placeholder="반" required class="border rounded-lg px-3 py-2 text-sm">
-              <input id="add-number" type="number" min="1" max="99" placeholder="번호" required class="border rounded-lg px-3 py-2 text-sm">
+
+          <h3 id="stu-form-title" class="text-xl sm:text-2xl font-extrabold text-navy-900 tracking-tight">본인 확인</h3>
+          <p id="stu-form-desc" class="text-sm text-slate-500 mt-1 mb-6">학적 정보를 정확히 입력해 주세요.</p>
+
+          <form id="f-identity" class="space-y-4" autocomplete="off">
+            <div class="grid grid-cols-3 gap-3">
+              <div><label class="label" for="s-grade">학년</label>
+                <select id="s-grade" required class="field"><option value="">선택</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+              <div><label class="label" for="s-class">반</label><input id="s-class" type="number" inputmode="numeric" min="1" max="30" required class="field" placeholder="예) 3"></div>
+              <div><label class="label" for="s-number">번호</label><input id="s-number" type="number" inputmode="numeric" min="1" max="99" required class="field" placeholder="예) 12"></div>
             </div>
-            <input id="add-name" type="text" maxlength="20" placeholder="이름" required class="w-full border rounded-lg px-3 py-2 text-sm">
-            <button class="w-full bg-blue-600 text-white rounded-lg py-2 text-sm hover:bg-blue-700">추가</button>
+            <div><label class="label" for="s-name">이름</label><input id="s-name" type="text" maxlength="20" required class="field" placeholder="이름을 입력하세요"></div>
+            <button id="btn-identity" type="submit" class="btn btn-primary btn-lg">다음</button>
+          </form>
+
+          <!-- 이미 비밀번호를 설정한 학생 -->
+          <form id="f-stu-login" class="hidden space-y-4 mt-5 pop" autocomplete="off">
+            <div><label class="label" for="s-pw">비밀번호</label><input id="s-pw" type="password" maxlength="30" required autocomplete="current-password" class="field" placeholder="설정한 비밀번호"></div>
+            <button type="submit" class="btn btn-primary btn-lg">성적 조회하기</button>
+            <button type="button" data-back class="w-full text-sm text-slate-500 hover:text-navy-900 py-1">← 정보 다시 입력</button>
+          </form>
+
+          <!-- 최초 로그인: 비밀번호 설정 -->
+          <form id="f-stu-register" class="hidden space-y-4 mt-5 pop" autocomplete="off">
+            <div class="flex gap-3 bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-2xl p-4">
+              <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+              <div><b>처음 접속하셨습니다.</b> 앞으로 사용할 비밀번호를 정해 주세요. 잊어버리면 담임 선생님께 초기화를 요청해야 합니다.</div>
+            </div>
+            <div><label class="label" for="s-newpw">새 비밀번호 <span class="font-normal text-slate-400" id="pw-rule"></span></label><input id="s-newpw" type="password" maxlength="30" required autocomplete="new-password" class="field"></div>
+            <div><label class="label" for="s-newpw2">비밀번호 확인</label><input id="s-newpw2" type="password" maxlength="30" required autocomplete="new-password" class="field"></div>
+            <button type="submit" class="btn btn-primary btn-lg">비밀번호 설정하고 조회하기</button>
+            <button type="button" data-back class="w-full text-sm text-slate-500 hover:text-navy-900 py-1">← 정보 다시 입력</button>
           </form>
         </div>
-      </div>
 
-      <div class="bg-white rounded-2xl shadow p-5">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <h3 class="font-bold">학생 명단 <span id="stu-count" class="text-sm font-normal text-slate-500"></span></h3>
-          <select id="stu-filter" class="border rounded-lg px-3 py-1.5 text-sm"></select>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead class="bg-slate-100 text-slate-600">
-              <tr><th class="p-2 text-left">학년-반-번호</th><th class="p-2 text-left">이름</th><th class="p-2">비밀번호</th><th class="p-2">관리</th></tr>
-            </thead>
-            <tbody id="stu-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ---------- 탭: 성적 관리 ---------- -->
-    <div id="tab-grades" class="admin-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <h3 class="font-bold mb-2">CSV 일괄 업로드</h3>
-        <p class="text-xs text-slate-500 mb-3">
-          양식: <code>학년,반,번호,이름,항목1,항목2,…,총점,피드백</code> (첫 줄은 머리글, 항목 이름은 자유).
-          총점을 비우면 항목 합계로 계산합니다. UTF-8·EUC-KR(엑셀 기본) 모두 읽습니다.
-        </p>
-        <div class="flex flex-wrap items-center gap-3">
-          <input id="grade-file" type="file" accept=".csv,.txt" class="text-sm">
-          <label class="text-sm flex items-center gap-1"><input type="radio" name="grade-mode" value="merge" checked> 병합 (같은 학생만 갱신)</label>
-          <label class="text-sm flex items-center gap-1"><input type="radio" name="grade-mode" value="overwrite"> 덮어쓰기 (전체 교체)</label>
-          <button id="btn-grade-upload" class="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm hover:bg-blue-700">업로드</button>
-          <button id="btn-grade-template" class="border rounded-lg px-4 py-2 text-sm hover:bg-slate-100">양식 내려받기</button>
-        </div>
-        <p id="grade-preview" class="text-xs text-slate-500 mt-2"></p>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow p-5">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <h3 class="font-bold">성적 목록 (수정 버튼으로 수기 입력)</h3>
-          <select id="grade-filter" class="border rounded-lg px-3 py-1.5 text-sm"></select>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead id="grade-thead" class="bg-slate-100 text-slate-600"></thead>
-            <tbody id="grade-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ---------- 탭: 공개 설정 ---------- -->
-    <div id="tab-release" class="admin-panel hidden">
-      <div class="bg-white rounded-2xl shadow p-5">
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-          <h3 class="font-bold">학급별 성적 공개</h3>
-          <div class="flex gap-2">
-            <button id="btn-release-all-on" class="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm hover:bg-blue-700">전체 공개</button>
-            <button id="btn-release-all-off" class="bg-slate-700 text-white rounded-lg px-4 py-2 text-sm hover:bg-slate-800">전체 비공개</button>
+        <!-- 안내 사이드 카드 -->
+        <aside class="space-y-4 fade-up" style="animation-delay:.08s">
+          <div class="bg-white rounded-3xl shadow-soft p-6">
+            <h4 class="font-bold text-navy-900 mb-3">조회 안내</h4>
+            <ul class="space-y-2.5 text-sm text-slate-600">
+              <li class="flex gap-2"><span class="text-brand-600 font-bold">01</span>성적은 학급별 공개 기간에만 조회됩니다.</li>
+              <li class="flex gap-2"><span class="text-brand-600 font-bold">02</span>처음 접속하면 본인 비밀번호를 설정합니다.</li>
+              <li class="flex gap-2"><span class="text-brand-600 font-bold">03</span>비밀번호를 5회 틀리면 10분간 잠깁니다.</li>
+              <li class="flex gap-2"><span class="text-brand-600 font-bold">04</span>일정 시간 사용하지 않으면 자동 로그아웃됩니다.</li>
+            </ul>
           </div>
-        </div>
-        <div id="release-list" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
-        <p class="text-xs text-slate-500 mt-4">학급은 학생을 추가하면 자동으로 생기며 처음에는 비공개입니다.</p>
+          <button id="btn-sec-open2" class="w-full text-left bg-navy-900 text-white rounded-3xl p-6 shadow-card hover:bg-navy-800 transition">
+            <div class="flex items-center gap-2 text-gold-400 text-xs font-bold tracking-wider mb-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg>SECURITY
+            </div>
+            <div class="font-bold">개인정보 보호 및 보안 안내</div>
+            <div class="text-sm text-white/60 mt-1">조회 전 꼭 확인해 주세요 →</div>
+          </button>
+        </aside>
       </div>
-    </div>
+    </section>
 
-    <!-- ---------- 탭: 계정 ---------- -->
-    <div id="tab-account" class="admin-panel hidden">
-      <div class="max-w-md bg-white rounded-2xl shadow p-5">
-        <h3 class="font-bold mb-3">관리자 비밀번호 변경</h3>
-        <form id="f-adm-pw" class="space-y-2" autocomplete="off">
-          <input id="ap-cur" type="password" placeholder="현재 비밀번호" required autocomplete="current-password" class="w-full border rounded-lg px-3 py-2 text-sm">
-          <input id="ap-new" type="password" placeholder="새 비밀번호 (8자 이상)" required autocomplete="new-password" class="w-full border rounded-lg px-3 py-2 text-sm">
-          <input id="ap-new2" type="password" placeholder="새 비밀번호 확인" required autocomplete="new-password" class="w-full border rounded-lg px-3 py-2 text-sm">
-          <button class="w-full bg-slate-800 text-white rounded-lg py-2 text-sm hover:bg-slate-900">변경</button>
+    <!-- ====================== 학생 성적 결과 ====================== -->
+    <section id="v-stu-grade" class="hidden">
+      <div class="max-w-3xl mx-auto">
+        <div id="grade-content"></div>
+        <div class="flex flex-col sm:flex-row gap-3 mt-6">
+          <button id="btn-stu-refresh" class="btn btn-ghost btn-lg sm:flex-1">새로고침</button>
+          <button id="btn-stu-logout" class="btn btn-dark btn-lg sm:flex-1">조회 종료 (로그아웃)</button>
+        </div>
+        <p class="text-center text-xs text-slate-400 mt-4">
+          <span id="idle-info"></span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ====================== 교사 로그인 ====================== -->
+    <section id="v-adm-login" class="hidden">
+      <div class="max-w-md mx-auto bg-white rounded-3xl shadow-card p-6 sm:p-10 fade-up">
+        <div class="w-12 h-12 rounded-2xl bg-navy-50 grid place-items-center mb-4">
+          <svg class="w-6 h-6 text-navy-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+        </div>
+        <h3 class="text-2xl font-extrabold text-navy-900 tracking-tight">교사 관리자 로그인</h3>
+        <p class="text-sm text-slate-500 mt-1 mb-6">권한이 있는 교사만 접근할 수 있습니다.</p>
+        <form id="f-adm-login" class="space-y-4" autocomplete="off">
+          <div><label class="label" for="a-id">아이디</label><input id="a-id" type="text" maxlength="30" required autocomplete="username" class="field"></div>
+          <div><label class="label" for="a-pw">비밀번호</label><input id="a-pw" type="password" maxlength="64" required autocomplete="current-password" class="field"></div>
+          <button type="submit" class="btn btn-dark btn-lg">로그인</button>
         </form>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- ====================== 교사 대시보드 ====================== -->
+    <section id="v-adm" class="hidden">
+      <!-- 요약 카드 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 fade-up">
+        <div class="bg-white rounded-2xl shadow-soft p-5"><div class="text-xs font-semibold text-slate-500">등록 학생</div><div id="kpi-students" class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">0</div></div>
+        <div class="bg-white rounded-2xl shadow-soft p-5"><div class="text-xs font-semibold text-slate-500">비밀번호 설정</div><div id="kpi-registered" class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">0</div></div>
+        <div class="bg-white rounded-2xl shadow-soft p-5"><div class="text-xs font-semibold text-slate-500">성적 등록</div><div id="kpi-grades" class="text-2xl sm:text-3xl font-extrabold text-navy-900 mt-1">0</div></div>
+        <div class="bg-white rounded-2xl shadow-soft p-5"><div class="text-xs font-semibold text-slate-500">공개 학급</div><div id="kpi-public" class="text-2xl sm:text-3xl font-extrabold text-brand-600 mt-1">0</div></div>
+      </div>
+
+      <div class="bg-white rounded-3xl shadow-card">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-8 border-b border-slate-100">
+          <div class="flex gap-6 overflow-x-auto">
+            <button data-tab="students" class="admin-tab active">학생 관리</button>
+            <button data-tab="grades" class="admin-tab">성적 관리</button>
+            <button data-tab="release" class="admin-tab">공개 설정</button>
+            <button data-tab="account" class="admin-tab">계정</button>
+          </div>
+          <div class="flex gap-2 items-center py-3 text-sm">
+            <!-- 화면 공유·수업 중 노출을 막기 위해 기본은 이름을 가림 -->
+            <label class="flex items-center gap-2 cursor-pointer text-slate-600 mr-1"><input id="chk-show-names" type="checkbox" class="w-4 h-4 accent-blue-600"> 이름 표시</label>
+            <button id="btn-adm-refresh" class="btn btn-ghost btn-sm">새로고침</button>
+            <button id="btn-adm-logout" class="btn btn-dark btn-sm">로그아웃</button>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-8">
+          <!-- ---------- 탭: 학생 관리 ---------- -->
+          <div id="tab-students" class="admin-panel space-y-6">
+            <div class="grid md:grid-cols-2 gap-5">
+              <div class="border border-slate-200 rounded-2xl p-5">
+                <h4 class="font-bold text-navy-900">일괄 추가</h4>
+                <p class="text-xs text-slate-500 mt-1 mb-3">CSV 파일(학년,반,번호,이름) 또는 엑셀 4개 열을 복사해 붙여넣으세요. 머리글 행은 있어도 됩니다.</p>
+                <input id="stu-file" type="file" accept=".csv,.txt" class="text-sm mb-3 w-full file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-navy-50 file:text-navy-700 file:font-semibold">
+                <textarea id="stu-paste" rows="5" class="field text-sm font-mono" placeholder="1	1	1	홍길동&#10;1	1	2	김철수"></textarea>
+                <div class="flex justify-between items-center mt-3">
+                  <span id="stu-preview" class="text-xs text-slate-500"></span>
+                  <button id="btn-stu-upload" class="btn btn-primary btn-md">일괄 추가</button>
+                </div>
+              </div>
+              <div class="border border-slate-200 rounded-2xl p-5">
+                <h4 class="font-bold text-navy-900">개별 추가 <span class="text-xs font-normal text-slate-400">전입생</span></h4>
+                <form id="f-stu-add" class="space-y-3 mt-3" autocomplete="off">
+                  <div class="grid grid-cols-3 gap-2">
+                    <input id="add-grade" type="number" min="1" max="6" placeholder="학년" required class="field field-sm">
+                    <input id="add-class" type="number" min="1" max="30" placeholder="반" required class="field field-sm">
+                    <input id="add-number" type="number" min="1" max="99" placeholder="번호" required class="field field-sm">
+                  </div>
+                  <input id="add-name" type="text" maxlength="20" placeholder="이름" required class="field field-sm">
+                  <button class="btn btn-primary btn-md w-full">추가</button>
+                </form>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <h4 class="font-bold text-navy-900">학생 명단 <span id="stu-count" class="text-sm font-normal text-slate-500"></span></h4>
+                <select id="stu-filter" class="field field-sm w-auto"></select>
+              </div>
+              <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="tbl w-full">
+                  <thead><tr><th class="text-left">학년-반-번호</th><th class="text-left">이름</th><th>비밀번호</th><th>관리</th></tr></thead>
+                  <tbody id="stu-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---------- 탭: 성적 관리 ---------- -->
+          <div id="tab-grades" class="admin-panel hidden space-y-6">
+            <div class="border border-slate-200 rounded-2xl p-5">
+              <h4 class="font-bold text-navy-900">CSV 일괄 업로드</h4>
+              <p class="text-xs text-slate-500 mt-1 mb-4">
+                양식: <code class="bg-slate-100 px-1 rounded">학년,반,번호,이름,항목1,항목2,…,총점,피드백</code> (첫 줄은 머리글, 항목 이름은 자유).
+                총점을 비우면 항목 합계로 계산합니다. UTF-8·EUC-KR(엑셀 기본) 모두 읽습니다.
+              </p>
+              <div class="flex flex-wrap items-center gap-3">
+                <input id="grade-file" type="file" accept=".csv,.txt" class="text-sm file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-navy-50 file:text-navy-700 file:font-semibold">
+                <label class="text-sm flex items-center gap-1.5"><input type="radio" name="grade-mode" value="merge" checked class="accent-blue-600"> 병합 (같은 학생만 갱신)</label>
+                <label class="text-sm flex items-center gap-1.5"><input type="radio" name="grade-mode" value="overwrite" class="accent-blue-600"> 덮어쓰기 (전체 교체)</label>
+                <div class="flex gap-2 ml-auto">
+                  <button id="btn-grade-template" class="btn btn-ghost btn-md">양식 내려받기</button>
+                  <button id="btn-grade-upload" class="btn btn-primary btn-md">업로드</button>
+                </div>
+              </div>
+              <p id="grade-preview" class="text-xs text-slate-500 mt-3"></p>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <h4 class="font-bold text-navy-900">성적 목록 <span class="text-xs font-normal text-slate-400">수정 버튼으로 직접 입력</span></h4>
+                <select id="grade-filter" class="field field-sm w-auto"></select>
+              </div>
+              <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="tbl w-full">
+                  <thead id="grade-thead"></thead>
+                  <tbody id="grade-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---------- 탭: 공개 설정 ---------- -->
+          <div id="tab-release" class="admin-panel hidden">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+              <div>
+                <h4 class="font-bold text-navy-900">학급별 성적 공개</h4>
+                <p class="text-xs text-slate-500 mt-1">학급은 학생을 추가하면 자동으로 생기며 처음에는 비공개입니다.</p>
+              </div>
+              <div class="flex gap-2">
+                <button id="btn-release-all-off" class="btn btn-ghost btn-md">전체 비공개</button>
+                <button id="btn-release-all-on" class="btn btn-primary btn-md">전체 공개</button>
+              </div>
+            </div>
+            <div id="release-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- ---------- 탭: 계정 ---------- -->
+          <div id="tab-account" class="admin-panel hidden">
+            <div class="max-w-md">
+              <h4 class="font-bold text-navy-900 mb-4">관리자 비밀번호 변경</h4>
+              <form id="f-adm-pw" class="space-y-3" autocomplete="off">
+                <input id="ap-cur" type="password" placeholder="현재 비밀번호" required autocomplete="current-password" class="field">
+                <input id="ap-new" type="password" placeholder="새 비밀번호 (8자 이상)" required autocomplete="new-password" class="field">
+                <input id="ap-new2" type="password" placeholder="새 비밀번호 확인" required autocomplete="new-password" class="field">
+                <button class="btn btn-dark btn-lg">변경</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
 </main>
 
-<!-- 공용 모달 -->
-<div id="modal" class="hidden fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
-    <h3 id="modal-title" class="font-bold text-lg mb-4"></h3>
+<!-- ======================================================================
+     푸터
+     ====================================================================== -->
+<footer class="bg-navy-900 text-white/60 text-xs">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between" style="padding-bottom:max(2rem, env(safe-area-inset-bottom))">
+    <div>
+      <div class="text-white font-bold text-sm mb-1">모두의 성적조회시스템</div>
+      <div>ⓒ 2026. 창순기획 Co. All rights reserved.</div>
+    </div>
+    <div class="flex gap-4">
+      <button id="btn-sec-open3" class="hover:text-white">보안 안내</button>
+      <span class="text-white/30">|</span>
+      <span>개인정보는 본인 확인 후에만 열람됩니다</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ======================================================================
+     보안 안내 모달 (여러 페이지로 넘겨 보는 안내창)
+     ====================================================================== -->
+<div id="sec-modal" class="hidden fixed inset-0 z-50 bg-navy-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+  <div class="pop bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+    <div class="bg-gradient-to-br from-navy-900 to-navy-700 text-white px-6 sm:px-8 pt-7 pb-6 relative">
+      <div class="flex items-center gap-2 text-gold-400 text-[11px] font-bold tracking-[.2em]">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        SECURITY NOTICE <span id="sec-page-no" class="text-white/50 tracking-normal ml-auto"></span>
+      </div>
+      <h3 id="sec-title" class="text-xl sm:text-2xl font-extrabold mt-3"></h3>
+    </div>
+    <div class="px-6 sm:px-8 py-6">
+      <div id="sec-body" class="text-sm text-slate-600 leading-relaxed min-h-[150px]"></div>
+      <!-- 페이지 점 -->
+      <div id="sec-dots" class="flex justify-center gap-1.5 mt-5"></div>
+      <label id="sec-agree-wrap" class="hidden mt-5 flex items-center gap-2 text-sm font-semibold text-navy-900 bg-navy-50 rounded-xl px-4 py-3 cursor-pointer">
+        <input id="sec-agree" type="checkbox" class="w-4 h-4 accent-blue-600"> 위 보안 안내를 모두 확인했습니다.
+      </label>
+      <div class="flex gap-2 mt-5" style="padding-bottom:env(safe-area-inset-bottom)">
+        <button id="sec-prev" class="btn btn-ghost btn-lg flex-1">이전</button>
+        <button id="sec-next" class="btn btn-primary btn-lg flex-[2]">다음</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 공용 입력 모달 (교사 화면 수정용) -->
+<div id="modal" class="hidden fixed inset-0 bg-navy-900/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center sm:p-4">
+  <div class="pop bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-lg max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+    <h3 id="modal-title" class="font-extrabold text-lg text-navy-900 mb-5"></h3>
     <div id="modal-body"></div>
-    <div class="flex justify-end gap-2 mt-5">
-      <button id="modal-cancel" class="border rounded-lg px-4 py-2 text-sm hover:bg-slate-100">취소</button>
-      <button id="modal-ok" class="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm hover:bg-blue-700">저장</button>
+    <div class="flex gap-2 mt-6">
+      <button id="modal-cancel" class="btn btn-ghost btn-lg flex-1">취소</button>
+      <button id="modal-ok" class="btn btn-primary btn-lg flex-1">저장</button>
     </div>
   </div>
 </div>
 
 <!-- 로딩 표시 / 알림 -->
-<div id="loading" class="hidden fixed inset-0 bg-white/60 z-50 flex items-center justify-center">
-  <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+<div id="loading" class="hidden fixed inset-0 bg-white/70 backdrop-blur-[2px] z-[60] flex flex-col items-center justify-center gap-3">
+  <div class="w-11 h-11 border-4 border-brand-600 border-t-transparent rounded-full animate-spin"></div>
+  <div class="text-sm font-semibold text-navy-900">안전하게 처리하는 중입니다…</div>
 </div>
-<div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl text-white text-sm shadow-lg max-w-[90vw]"></div>
+<div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 rounded-2xl text-white text-sm font-semibold shadow-card max-w-[92vw] text-center"></div>
 
 <script>
 /* =========================================================================
@@ -251,7 +449,9 @@ const CONFIG = {
   // 학생 비밀번호 최소 길이
   MIN_STUDENT_PW: 6,
   // 서버 응답 대기 시간(ms)
-  TIMEOUT_MS: 30000
+  TIMEOUT_MS: 30000,
+  // 학생 성적 화면에서 아무 조작이 없으면 자동 로그아웃(분)
+  IDLE_LOGOUT_MIN: 5
 };
 
 /* =========================================================================
@@ -264,6 +464,9 @@ const pad2 = (n) => String(n).padStart(2, '0');
 function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+/** 이름 형식: 한글/영문으로 시작, 한글·영문·공백·가운뎃점 1~20자 (서버 검증과 같은 규칙) */
+const NAME_RE = /^[\p{Script=Hangul}a-zA-Z][\p{Script=Hangul}a-zA-Z ·]{0,19}$/u;
 
 /** 이름 가리기: 홍길동 → 홍*동 */
 function maskName(name) {
@@ -279,7 +482,7 @@ const makeStudentId = (g, c, n) => `${Number(g)}-${pad2(c)}-${pad2(n)}`;
 function toast(msg, type = 'info') {
   const el = $('toast');
   el.textContent = msg;
-  el.className = el.className.replace(/bg-\S+/g, '') + ' ' + (type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800');
+  el.className = el.className.replace(/\bbg-\S+/g, '') + ' ' + (type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-navy-900');
   el.classList.remove('hidden');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.add('hidden'), 3500);
@@ -287,13 +490,31 @@ function toast(msg, type = 'info') {
 
 function setLoading(on) { $('loading').classList.toggle('hidden', !on); }
 
-/** 화면 전환 */
+/** 화면 전환 + 히어로 문구 변경 */
 const VIEWS = ['v-stu-login', 'v-stu-grade', 'v-adm-login', 'v-adm'];
+const HERO = {
+  'v-stu-login': ['성적 조회', '본인 확인을 마친 학생만 자신의 성적과 선생님 피드백을 확인할 수 있습니다.'],
+  'v-stu-grade': ['조회 결과', '본인의 성적 정보입니다. 주변에 화면이 노출되지 않도록 주의해 주세요.'],
+  'v-adm-login': ['교사 관리자', '학생 명단·성적 등록과 학급별 공개 시점을 관리합니다.'],
+  'v-adm': ['관리자 대시보드', '학생 명단, 성적, 공개 설정을 한곳에서 관리하세요.']
+};
 function show(view) {
   VIEWS.forEach((v) => $(v).classList.toggle('hidden', v !== view));
   const isAdmin = view.startsWith('v-adm');
-  $('nav-admin').classList.toggle('tab-active', isAdmin);
-  $('nav-student').classList.toggle('tab-active', !isAdmin);
+  $('nav-admin').classList.toggle('active', isAdmin);
+  $('nav-student').classList.toggle('active', !isAdmin);
+  $('hero-title').textContent = HERO[view][0];
+  $('hero-desc').textContent = HERO[view][1];
+  if (view === 'v-stu-grade') startIdleTimer(); else stopIdleTimer();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/** 학생 로그인 단계 표시 (1 본인확인 / 2 비밀번호 / 3 결과) */
+function setStep(n) {
+  [1, 2, 3].forEach((i) => {
+    $('st-' + i).classList.toggle('active', i === n);
+    $('st-' + i).classList.toggle('done', i < n);
+  });
 }
 
 /* =========================================================================
@@ -348,13 +569,107 @@ async function run(fn) {
     await fn();
   } catch (e) {
     if (e.code === 'AUTH') {
-      // 토큰 만료: 해당 세션만 지우고 로그인 화면으로
       if (e.isAdmin) adminLogout(false); else studentLogout(false);
     }
     toast(e.message, 'error');
   } finally {
     setLoading(false);
   }
+}
+
+/* =========================================================================
+ *  보안 안내 모달 (여러 페이지)
+ *  - 이 탭에서 처음 접속하면 자동으로 열리고, 마지막 페이지에서 확인해야 닫힘
+ *  - 상단/사이드/푸터의 '보안 안내'로 언제든 다시 볼 수 있음
+ * ========================================================================= */
+const SEC_PAGES = [
+  {
+    title: '개인정보 보호 안내',
+    body: `<ul class="space-y-3">
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>성적은 <b class="text-navy-900">본인 확인을 마친 학생 본인에게만</b> 제공되며, 다른 학생의 정보는 어떤 경우에도 조회되지 않습니다.</span></li>
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>화면에는 이름의 일부를 가려(예: 홍*동) 표시합니다.</span></li>
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>성적 화면의 <b class="text-navy-900">캡처·촬영·공유를 삼가</b> 주세요. 인쇄 기능은 차단되어 있습니다.</span></li>
+    </ul>`
+  },
+  {
+    title: '계정 보안 안내',
+    body: `<ul class="space-y-3">
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>비밀번호는 <b class="text-navy-900">암호화(해시)되어 저장</b>되며, 선생님을 포함한 누구도 원래 비밀번호를 볼 수 없습니다.</span></li>
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>생일·전화번호 등 <b class="text-navy-900">쉽게 추측되는 비밀번호는 피하고</b>, 다른 사람에게 알려 주지 마세요.</span></li>
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>비밀번호를 <b class="text-navy-900">5회 틀리면 10분간</b> 로그인이 잠깁니다. 잊어버렸다면 담임 선생님께 초기화를 요청하세요.</span></li>
+    </ul>`
+  },
+  {
+    title: '안전한 이용 수칙',
+    body: `<ul class="space-y-3">
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>공용 PC에서는 조회 후 반드시 <b class="text-navy-900">[조회 종료]</b>를 눌러 주세요. 브라우저 탭을 닫으면 로그인 정보도 사라집니다.</span></li>
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>성적 화면에서 <b class="text-navy-900">${CONFIG.IDLE_LOGOUT_MIN}분</b> 동안 조작이 없으면 자동으로 로그아웃됩니다.</span></li>
+      <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-600 shrink-0"></span><span>타인의 정보로 접속을 시도하는 행위는 학교 규정에 따라 조치될 수 있습니다.</span></li>
+    </ul>`
+  }
+];
+let secPage = 0;
+let secRequired = false; // 최초 접속 시에는 동의해야 닫힘
+
+function openSecurity(required = false) {
+  secRequired = required;
+  secPage = 0;
+  $('sec-agree').checked = false;
+  renderSecurity();
+  $('sec-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeSecurity() {
+  $('sec-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+function renderSecurity() {
+  const p = SEC_PAGES[secPage];
+  const last = secPage === SEC_PAGES.length - 1;
+  $('sec-title').textContent = p.title;
+  $('sec-body').innerHTML = `<div class="fade-up">${p.body}</div>`;
+  $('sec-page-no').textContent = `${secPage + 1} / ${SEC_PAGES.length}`;
+  $('sec-dots').innerHTML = SEC_PAGES.map((_, i) =>
+    `<span class="h-1.5 rounded-full transition-all ${i === secPage ? 'w-6 bg-brand-600' : 'w-1.5 bg-slate-300'}"></span>`).join('');
+  $('sec-agree-wrap').classList.toggle('hidden', !(last && secRequired));
+  $('sec-prev').textContent = secPage === 0 ? (secRequired ? '이전' : '닫기') : '이전';
+  $('sec-prev').disabled = secPage === 0 && secRequired;
+  $('sec-prev').style.opacity = $('sec-prev').disabled ? '.4' : '1';
+  $('sec-next').textContent = last ? '확인했습니다' : '다음';
+}
+$('sec-prev').addEventListener('click', () => {
+  if (secPage === 0) { if (!secRequired) closeSecurity(); return; }
+  secPage--; renderSecurity();
+});
+$('sec-next').addEventListener('click', () => {
+  if (secPage < SEC_PAGES.length - 1) { secPage++; renderSecurity(); return; }
+  if (secRequired && !$('sec-agree').checked) { toast('보안 안내 확인란에 체크해 주세요.', 'error'); return; }
+  sessionStorage.setItem('secAck', '1');
+  closeSecurity();
+});
+['btn-sec-open', 'btn-sec-open2', 'btn-sec-open3'].forEach((id) => $(id).addEventListener('click', () => openSecurity(false)));
+
+/* =========================================================================
+ *  자동 로그아웃 (학생 성적 화면에서 일정 시간 조작이 없으면)
+ * ========================================================================= */
+let idleTimer = null, idleTick = null, idleDeadline = 0;
+function startIdleTimer() {
+  stopIdleTimer();
+  const reset = () => { idleDeadline = Date.now() + CONFIG.IDLE_LOGOUT_MIN * 60000; };
+  reset();
+  startIdleTimer.reset = reset;
+  ['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => window.addEventListener(ev, reset, { passive: true }));
+  idleTick = setInterval(() => {
+    const left = Math.max(0, idleDeadline - Date.now());
+    const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+    $('idle-info').textContent = `보안을 위해 ${m}분 ${pad2(s)}초 후 자동 로그아웃됩니다.`;
+    if (left <= 0) { studentLogout(false); toast('장시간 사용하지 않아 자동 로그아웃되었습니다.'); }
+  }, 1000);
+}
+function stopIdleTimer() {
+  clearInterval(idleTick);
+  if (startIdleTimer.reset) ['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => window.removeEventListener(ev, startIdleTimer.reset));
+  $('idle-info').textContent = '';
 }
 
 /* =========================================================================
@@ -373,10 +688,10 @@ async function readFileText(file) {
   return text.replace(/^﻿/, '');
 }
 
-/** CSV/TSV 파싱: 따옴표 안의 쉼표·줄바꿈 처리. 구분자는 탭/쉼표 자동 판별 */
+/** CSV/TSV 파싱: 따옴표 안의 쉼표·줄바꿈 처리. 첫 줄에 탭이 있으면 탭 구분 */
 function parseCSV(text) {
   const firstLine = text.split(/\r?\n/)[0] || '';
-  const delim = firstLine.includes('\t') && !firstLine.includes(',') ? '\t' : (firstLine.includes('\t') ? '\t' : ',');
+  const delim = firstLine.includes('\t') ? '\t' : ',';
   const rows = [];
   let row = [], cell = '', inQ = false;
   for (let i = 0; i < text.length; i++) {
@@ -459,16 +774,22 @@ let identity = null; // 확인 단계에서 입력한 인적사항
 function readIdentity() {
   const g = Number($('s-grade').value), c = Number($('s-class').value), n = Number($('s-number').value);
   const name = $('s-name').value.trim().replace(/\s+/g, ' ');
-  if (!Number.isInteger(g) || g < 1 || g > 6) throw new Error('학년을 확인하세요.');
+  if (!Number.isInteger(g) || g < 1 || g > 6) throw new Error('학년을 선택하세요.');
   if (!Number.isInteger(c) || c < 1 || c > 30) throw new Error('반을 확인하세요.');
   if (!Number.isInteger(n) || n < 1 || n > 99) throw new Error('번호를 확인하세요.');
-  if (!/^[\uAC00-\uD7A3a-zA-Z][\uAC00-\uD7A3a-zA-Z \u00B7]{0,19}$/.test(name)) throw new Error('이름을 정확히 입력하세요.');
+  if (!NAME_RE.test(name)) throw new Error('이름을 정확히 입력하세요.');
   return { grade: g, class: c, number: n, name };
 }
 
 function lockIdentity(lock) {
-  ['s-grade', 's-class', 's-number', 's-name'].forEach((id) => { $(id).readOnly = lock; $(id).classList.toggle('bg-slate-100', lock); });
+  ['s-class', 's-number', 's-name'].forEach((id) => { $(id).readOnly = lock; });
+  $('s-grade').disabled = lock;
   $('btn-identity').classList.toggle('hidden', lock);
+}
+
+function setStudentHeading(title, desc) {
+  $('stu-form-title').textContent = title;
+  $('stu-form-desc').textContent = desc;
 }
 
 function resetStudentForm() {
@@ -477,6 +798,8 @@ function resetStudentForm() {
   $('f-stu-login').classList.add('hidden');
   $('f-stu-register').classList.add('hidden');
   ['s-pw', 's-newpw', 's-newpw2'].forEach((id) => { $(id).value = ''; });
+  setStep(1);
+  setStudentHeading('본인 확인', '학적 정보를 정확히 입력해 주세요.');
 }
 
 // 1단계: 계정 확인 → 로그인 또는 비밀번호 설정 화면
@@ -488,8 +811,16 @@ $('f-identity').addEventListener('submit', (e) => {
     if (!r.exists) throw new Error('등록된 학생 정보가 없습니다. 입력값을 확인하거나 선생님께 문의하세요.');
     identity = p;
     lockIdentity(true);
-    $(r.registered ? 'f-stu-login' : 'f-stu-register').classList.remove('hidden');
-    $(r.registered ? 's-pw' : 's-newpw').focus();
+    setStep(2);
+    if (r.registered) {
+      setStudentHeading('비밀번호 입력', '설정한 비밀번호를 입력해 주세요.');
+      $('f-stu-login').classList.remove('hidden');
+      $('s-pw').focus();
+    } else {
+      setStudentHeading('비밀번호 설정', '최초 1회, 본인만 아는 비밀번호를 설정합니다.');
+      $('f-stu-register').classList.remove('hidden');
+      $('s-newpw').focus();
+    }
   });
 });
 
@@ -536,38 +867,79 @@ async function loadMyGrade() {
   show('v-stu-grade');
 }
 
+/** 조회 결과 화면 (합격자 조회 화면처럼 결과 카드 중심) */
 function renderMyGrade(r) {
   const i = r.info;
-  const head = `<div class="bg-white rounded-2xl shadow p-5 mb-4">
-      <div class="text-sm text-slate-500">${esc(i.grade)}학년 ${esc(i.cls)}반 ${esc(i.number)}번</div>
-      <div class="text-lg font-bold">${esc(i.maskedName)} 학생</div></div>`;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
 
-  if (!r.isPublic) {
-    $('grade-content').innerHTML = head + `<div class="bg-white rounded-2xl shadow p-8 text-center text-slate-500">
-      🔒 현재 성적 공개 기간이 아닙니다.</div>`;
-    return;
-  }
-  if (!r.grade) {
-    $('grade-content').innerHTML = head + `<div class="bg-white rounded-2xl shadow p-8 text-center text-slate-500">
-      아직 등록된 성적이 없습니다.</div>`;
-    return;
-  }
+  // 상단 신원 카드
+  const head = `
+    <div class="bg-white rounded-3xl shadow-card overflow-hidden fade-up">
+      <div class="px-6 sm:px-8 py-5 flex items-center justify-between border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-navy-50 text-navy-700 grid place-items-center font-extrabold">${esc(String(i.maskedName).charAt(0))}</div>
+          <div>
+            <div class="font-extrabold text-navy-900 text-lg">${esc(i.maskedName)} <span class="font-semibold text-slate-400 text-sm">학생</span></div>
+            <div class="text-xs text-slate-500">${esc(i.grade)}학년 ${esc(i.cls)}반 ${esc(i.number)}번</div>
+          </div>
+        </div>
+        <div class="text-right text-[11px] text-slate-400 leading-tight">조회 일시<br><span class="text-slate-600 font-semibold">${stamp}</span></div>
+      </div>`;
+
+  // 안내형 결과(비공개/미등록)
+  const notice = (icon, title, desc) => head + `
+      <div class="px-6 sm:px-8 py-14 text-center">
+        <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 grid place-items-center text-3xl mb-4">${icon}</div>
+        <div class="text-lg font-extrabold text-navy-900">${title}</div>
+        <div class="text-sm text-slate-500 mt-1">${desc}</div>
+      </div></div>`;
+
+  if (!r.isPublic) { $('grade-content').innerHTML = notice('🔒', '현재 성적 공개 기간이 아닙니다.', '공개 기간이 시작되면 이 화면에서 바로 확인할 수 있습니다.'); return; }
+  if (!r.grade) { $('grade-content').innerHTML = notice('📄', '아직 등록된 성적이 없습니다.', '선생님이 성적을 등록하면 확인할 수 있습니다.'); return; }
+
   const g = r.grade;
-  const items = g.items.map((it) => `<div class="bg-slate-50 rounded-xl p-3">
-      <div class="text-xs text-slate-500">${esc(it.name)}</div>
-      <div class="text-xl font-bold">${it.score === '' ? '-' : esc(it.score)}</div></div>`).join('');
+  const items = g.items.map((it, idx) => `
+    <div class="rounded-2xl border border-slate-200 p-4 fade-up" style="animation-delay:${0.15 + idx * 0.05}s">
+      <div class="text-xs font-semibold text-slate-500 truncate">${esc(it.name)}</div>
+      <div class="text-2xl font-extrabold text-navy-900 mt-1 tabular-nums">${it.score === '' ? '<span class="text-slate-300">-</span>' : esc(it.score)}</div>
+    </div>`).join('');
+
   $('grade-content').innerHTML = head + `
-    <div class="bg-white rounded-2xl shadow p-5 mb-4">
-      <h3 class="font-bold mb-3">항목별 점수</h3>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${items}</div>
-      <div class="mt-4 flex justify-between items-center bg-blue-50 rounded-xl p-4">
-        <span class="font-semibold text-blue-800">총점</span>
-        <span class="text-3xl font-extrabold text-blue-700">${g.total === '' ? '-' : esc(g.total)}</span>
+      <!-- 총점 하이라이트 -->
+      <div class="relative px-6 sm:px-8 py-8 hero-bg text-white overflow-hidden">
+        <div class="hero-grid absolute inset-0 opacity-60"></div>
+        <div class="relative flex items-end justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[.2em] text-gold-400">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 1l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.4 4.8 17.1l1-5.8L1.5 7.2l5.9-.9z"/></svg>TOTAL SCORE
+            </div>
+            <div class="text-white/70 text-sm mt-1">총점</div>
+          </div>
+          <div class="text-5xl sm:text-6xl font-extrabold tabular-nums tracking-tight">${g.total === '' ? '-' : esc(g.total)}</div>
+        </div>
+      </div>
+      <!-- 항목별 점수 -->
+      <div class="px-6 sm:px-8 py-6">
+        <div class="text-sm font-bold text-navy-900 mb-3">항목별 점수</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${items || '<div class="text-sm text-slate-400">항목이 없습니다.</div>'}</div>
       </div>
     </div>
-    <div class="bg-white rounded-2xl shadow p-5">
-      <h3 class="font-bold mb-2">선생님 피드백</h3>
-      <p class="whitespace-pre-wrap text-slate-700 leading-relaxed">${g.feedback ? esc(g.feedback) : '<span class="text-slate-400">피드백이 없습니다.</span>'}</p>
+
+    <!-- 피드백 -->
+    <div class="bg-white rounded-3xl shadow-soft p-6 sm:p-8 mt-5 fade-up" style="animation-delay:.25s">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="w-8 h-8 rounded-xl bg-gold-400/15 text-gold-500 grid place-items-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </span>
+        <span class="font-bold text-navy-900">선생님 피드백</span>
+      </div>
+      <p class="whitespace-pre-wrap text-slate-700 leading-relaxed">${g.feedback ? esc(g.feedback) : '<span class="text-slate-400">등록된 피드백이 없습니다.</span>'}</p>
+    </div>
+
+    <div class="flex gap-2 items-start text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-2xl px-4 py-3 mt-5">
+      <svg class="w-4 h-4 shrink-0 mt-0.5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg>
+      본 화면은 본인 확인을 거쳐 제공된 개인 성적 정보입니다. 캡처·공유를 삼가고, 조회 후에는 반드시 조회 종료를 눌러 주세요.
     </div>`;
 }
 
@@ -576,7 +948,7 @@ function studentLogout(showMsg = true) {
   $('grade-content').innerHTML = '';
   resetStudentForm();
   show('v-stu-login');
-  if (showMsg) toast('로그아웃되었습니다.');
+  if (showMsg) toast('안전하게 로그아웃되었습니다.');
 }
 
 $('btn-stu-refresh').addEventListener('click', () => run(loadMyGrade));
@@ -623,7 +995,7 @@ $('chk-show-names').addEventListener('change', (e) => { state.showNames = e.targ
 
 // 탭 전환
 document.querySelectorAll('.admin-tab').forEach((btn) => btn.addEventListener('click', () => {
-  document.querySelectorAll('.admin-tab').forEach((b) => b.classList.toggle('tab-active', b === btn));
+  document.querySelectorAll('.admin-tab').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.admin-panel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + btn.dataset.tab));
 }));
 
@@ -636,9 +1008,18 @@ async function loadDashboard() {
   renderStudents();
   renderGrades();
   renderRelease();
+  renderKpi();
 }
 
-/** 학급 목록(학생 + 성적 + 공개설정에 나온 학급 합집합) */
+/** 상단 요약 숫자 */
+function renderKpi() {
+  $('kpi-students').textContent = state.students.length;
+  $('kpi-registered').textContent = state.students.filter((s) => s.registered).length;
+  $('kpi-grades').textContent = state.grades.rows.length;
+  $('kpi-public').textContent = `${state.release.filter((r) => r.isPublic).length} / ${state.release.length}`;
+}
+
+/** 학급 목록(학생 + 성적에 나온 학급 합집합) */
 function classList() {
   const set = new Set();
   state.students.forEach((s) => set.add(`${s.grade}-${s.cls}`));
@@ -666,16 +1047,18 @@ function renderStudents() {
   const list = state.students.filter((s) => !f || `${s.grade}-${s.cls}` === f);
   $('stu-count').textContent = `(${list.length}명)`;
   $('stu-tbody').innerHTML = list.map((s) => `
-    <tr class="border-b">
-      <td class="p-2">${esc(s.studentId)}</td>
-      <td class="p-2">${nameView(s.name)}</td>
-      <td class="p-2 text-center">${s.registered ? '<span class="text-emerald-600">설정됨</span>' : '<span class="text-slate-400">미설정</span>'}</td>
-      <td class="p-2 text-center whitespace-nowrap">
-        <button data-act="rename" data-id="${esc(s.studentId)}" class="text-blue-600 hover:underline mr-2">이름수정</button>
-        <button data-act="reset" data-id="${esc(s.studentId)}" class="text-amber-600 hover:underline mr-2" ${s.registered ? '' : 'disabled style="opacity:.4"'}>비번초기화</button>
-        <button data-act="delete" data-id="${esc(s.studentId)}" class="text-red-600 hover:underline">삭제</button>
+    <tr>
+      <td class="font-medium tabular-nums">${esc(s.studentId)}</td>
+      <td>${nameView(s.name)}</td>
+      <td class="text-center">${s.registered
+        ? '<span class="inline-block text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-full px-2.5 py-1">설정됨</span>'
+        : '<span class="inline-block text-xs font-semibold text-slate-500 bg-slate-100 rounded-full px-2.5 py-1">미설정</span>'}</td>
+      <td class="text-center whitespace-nowrap">
+        <button data-act="rename" data-id="${esc(s.studentId)}" class="btn btn-ghost btn-sm">이름수정</button>
+        <button data-act="reset" data-id="${esc(s.studentId)}" class="btn btn-ghost btn-sm" ${s.registered ? '' : 'disabled style="opacity:.4"'}>비번초기화</button>
+        <button data-act="delete" data-id="${esc(s.studentId)}" class="btn btn-sm text-red-600 hover:bg-red-50">삭제</button>
       </td>
-    </tr>`).join('') || `<tr><td colspan="4" class="p-6 text-center text-slate-400">학생이 없습니다.</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="4" class="py-10 text-center text-slate-400">학생이 없습니다.</td></tr>`;
 }
 
 // 학생 목록 버튼(이벤트 위임)
@@ -691,11 +1074,11 @@ $('stu-tbody').addEventListener('click', (e) => {
     if (!confirm(`${s.studentId} 학생을 삭제할까요?\n이 학생의 성적도 함께 삭제되며 되돌릴 수 없습니다.`)) return;
     run(async () => { await adminApi('deleteStudent', { studentId: s.studentId }); toast('삭제했습니다.', 'success'); await loadDashboard(); });
   } else if (btn.dataset.act === 'rename') {
-    openModal(`이름 수정 (${s.studentId})`,
-      `<input id="m-name" type="text" maxlength="20" class="w-full border rounded-lg px-3 py-2" value="${esc(s.name)}">`,
+    openModal(`이름 수정 · ${esc(s.studentId)}`,
+      `<label class="label">이름</label><input id="m-name" type="text" maxlength="20" class="field" value="${esc(s.name)}">`,
       async () => {
         const name = $('m-name').value.trim();
-        if (!/^[\uAC00-\uD7A3a-zA-Z][\uAC00-\uD7A3a-zA-Z \u00B7]{0,19}$/.test(name)) throw new Error('이름 형식이 올바르지 않습니다.');
+        if (!NAME_RE.test(name)) throw new Error('이름 형식이 올바르지 않습니다.');
         await adminApi('updateStudent', { studentId: s.studentId, name });
         toast('수정했습니다.', 'success');
         await loadDashboard();
@@ -744,10 +1127,10 @@ $('f-stu-add').addEventListener('submit', (e) => {
 function renderGrades() {
   const f = $('grade-filter').value;
   const items = state.grades.items;
-  $('grade-thead').innerHTML = `<tr><th class="p-2 text-left">번호</th><th class="p-2 text-left">이름</th>
-    ${items.map((it) => `<th class="p-2">${esc(it)}</th>`).join('')}
-    <th class="p-2">총점</th><th class="p-2 text-left">피드백</th><th class="p-2"></th></tr>`;
-  if (!f) { $('grade-tbody').innerHTML = `<tr><td colspan="${items.length + 5}" class="p-6 text-center text-slate-400">학급이 없습니다.</td></tr>`; return; }
+  $('grade-thead').innerHTML = `<tr><th class="text-left">번호</th><th class="text-left">이름</th>
+    ${items.map((it) => `<th>${esc(it)}</th>`).join('')}
+    <th>총점</th><th class="text-left">피드백</th><th></th></tr>`;
+  if (!f) { $('grade-tbody').innerHTML = `<tr><td colspan="${items.length + 5}" class="py-10 text-center text-slate-400">학급이 없습니다.</td></tr>`; return; }
 
   // 해당 학급의 학생 명단 + 성적 행을 합쳐서(성적 없는 학생도 수정 가능하게) 표시
   const [g, c] = f.split('-').map(Number);
@@ -758,14 +1141,14 @@ function renderGrades() {
   const rows = [...map.values()].sort((a, b) => a.number - b.number);
 
   $('grade-tbody').innerHTML = rows.map((r) => `
-    <tr class="border-b">
-      <td class="p-2">${esc(r.number)}</td>
-      <td class="p-2 whitespace-nowrap">${nameView(r.name)}</td>
-      ${items.map((it) => `<td class="p-2 text-center">${esc(r.scores[it] ?? '')}</td>`).join('')}
-      <td class="p-2 text-center font-semibold">${esc(r.total)}</td>
-      <td class="p-2 max-w-[220px] truncate text-slate-600" title="${esc(r.feedback)}">${esc(r.feedback)}</td>
-      <td class="p-2"><button data-key="${esc(r.key)}" class="text-blue-600 hover:underline whitespace-nowrap">수정</button></td>
-    </tr>`).join('') || `<tr><td colspan="${items.length + 5}" class="p-6 text-center text-slate-400">데이터가 없습니다.</td></tr>`;
+    <tr>
+      <td class="tabular-nums">${esc(r.number)}</td>
+      <td class="whitespace-nowrap">${nameView(r.name)}</td>
+      ${items.map((it) => `<td class="text-center tabular-nums">${esc(r.scores[it] ?? '')}</td>`).join('')}
+      <td class="text-center font-bold text-navy-900 tabular-nums">${esc(r.total)}</td>
+      <td class="max-w-[220px] truncate text-slate-600" title="${esc(r.feedback)}">${esc(r.feedback)}</td>
+      <td><button data-key="${esc(r.key)}" class="btn btn-ghost btn-sm">수정</button></td>
+    </tr>`).join('') || `<tr><td colspan="${items.length + 5}" class="py-10 text-center text-slate-400">데이터가 없습니다.</td></tr>`;
   state.gradeRowsView = rows;
 }
 
@@ -777,13 +1160,13 @@ $('grade-tbody').addEventListener('click', (e) => {
   if (!r) return;
   const items = state.grades.items;
   const fields = items.map((it, i) => `
-    <label class="text-sm">${esc(it)}<input data-item="${i}" type="number" step="any" class="mt-1 w-full border rounded-lg px-3 py-2" value="${esc(r.scores[it] ?? '')}"></label>`).join('');
+    <div><label class="label">${esc(it)}</label><input data-item="${i}" type="number" step="any" inputmode="decimal" class="field field-sm" value="${esc(r.scores[it] ?? '')}"></div>`).join('');
   openModal(`성적 수정 · ${esc(r.key)} ${nameView(r.name)}`, `
-    ${items.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${fields}</div>` : '<p class="text-sm text-slate-500">성적 항목이 없습니다. 먼저 CSV로 항목을 만들어 주세요.</p>'}
-    <label class="block text-sm mt-3">총점 <span class="text-slate-400">(비우면 자동 합계)</span>
-      <input id="m-total" type="number" step="any" class="mt-1 w-full border rounded-lg px-3 py-2" value="${esc(r.total)}"></label>
-    <label class="block text-sm mt-3">피드백 <span class="text-slate-400">(2000자 이내)</span>
-      <textarea id="m-feedback" rows="5" maxlength="2000" class="mt-1 w-full border rounded-lg px-3 py-2">${esc(r.feedback)}</textarea></label>`,
+    ${items.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${fields}</div>` : '<p class="text-sm text-slate-500">성적 항목이 없습니다. 먼저 CSV로 항목을 만들어 주세요.</p>'}
+    <div class="mt-4"><label class="label">총점 <span class="font-normal text-slate-400">(비우면 자동 합계)</span></label>
+      <input id="m-total" type="number" step="any" inputmode="decimal" class="field field-sm" value="${esc(r.total)}"></div>
+    <div class="mt-4"><label class="label">피드백 <span class="font-normal text-slate-400">(2000자 이내)</span></label>
+      <textarea id="m-feedback" rows="5" maxlength="2000" class="field text-sm">${esc(r.feedback)}</textarea></div>`,
     async () => {
       const scores = {};
       document.querySelectorAll('#modal-body [data-item]').forEach((inp) => { scores[items[Number(inp.dataset.item)]] = inp.value.trim(); });
@@ -833,12 +1216,13 @@ $('btn-grade-template').addEventListener('click', () => {
 function renderRelease() {
   $('release-list').innerHTML = state.release.map((r) => {
     const [g, c] = r.gradeClass.split('-');
-    return `<div class="border rounded-xl p-4 flex justify-between items-center">
-      <div><div class="font-semibold">${esc(g)}학년 ${esc(c)}반</div>
-        <div class="text-xs ${r.isPublic ? 'text-blue-600' : 'text-slate-400'}">${r.isPublic ? '공개 중' : '비공개'} · ${esc(r.updatedAt)}</div></div>
+    return `<div class="border ${r.isPublic ? 'border-brand-500/40 bg-brand-500/[.04]' : 'border-slate-200'} rounded-2xl p-4 flex justify-between items-center">
+      <div><div class="font-bold text-navy-900">${esc(g)}학년 ${esc(c)}반</div>
+        <div class="text-xs mt-0.5 ${r.isPublic ? 'text-brand-600 font-semibold' : 'text-slate-400'}">${r.isPublic ? '● 공개 중' : '비공개'} · ${esc(r.updatedAt)}</div></div>
       <label class="switch"><input type="checkbox" data-class="${esc(r.gradeClass)}" ${r.isPublic ? 'checked' : ''}><span class="slider"></span></label>
     </div>`;
   }).join('') || `<p class="text-slate-400 text-sm">학급이 없습니다. 학생을 먼저 추가하세요.</p>`;
+  renderKpi();
 }
 
 async function setRelease(target, isPublic) {
@@ -870,7 +1254,7 @@ $('f-adm-pw').addEventListener('submit', (e) => {
 });
 
 /* =========================================================================
- *  모달
+ *  입력 모달 (교사 화면)
  * ========================================================================= */
 let modalHandler = null;
 function openModal(title, bodyHtml, onOk) {
@@ -890,6 +1274,7 @@ $('modal-ok').addEventListener('click', () => {
 /* =========================================================================
  *  시작
  * ========================================================================= */
+$('brand').addEventListener('click', (e) => { e.preventDefault(); $('nav-student').click(); });
 $('nav-student').addEventListener('click', () => {
   if (stuSession.get()) run(loadMyGrade); else show('v-stu-login');
 });
@@ -901,6 +1286,9 @@ $('pw-rule').textContent = `(${CONFIG.MIN_STUDENT_PW}~30자)`;
 // 새로고침해도 같은 탭이면 로그인 유지
 if (stuSession.get()) run(loadMyGrade).then(() => { if (!stuSession.get()) show('v-stu-login'); });
 else show('v-stu-login');
+
+// 이 탭에서 처음 접속하면 보안 안내를 먼저 보여 줌(확인해야 닫힘)
+if (!sessionStorage.getItem('secAck')) openSecurity(true);
 </script>
 </body>
 </html>
