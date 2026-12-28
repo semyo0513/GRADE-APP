@@ -88,7 +88,29 @@
     .tbl th { font-size: 12px; font-weight: 700; color: #5B6B82; background: #F6F8FB; padding: 10px 12px; white-space: nowrap; }
     .tbl td { padding: 12px; border-top: 1px solid #EEF1F6; font-size: 14px; }
     .tbl tr:hover td { background: #FAFBFD; }
-    @media print { #v-stu-grade, #v-adm { display: none !important; } body:after { content: "보안 정책상 인쇄할 수 없습니다."; } }
+    /* 전자서명 입력판 */
+    .sign-pad { display: block; width: 100%; aspect-ratio: 3 / 1; background: #fff; border: 2px dashed #B8C4D6; border-radius: 16px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+    .ink { fill: none; stroke: #0B1F3A; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* 성적 확인표 (A4 세로 1쪽 = 1학급). 화면 미리보기와 인쇄가 같은 스타일을 씀 */
+    .sheet { width: 210mm; height: 296mm; padding: 14mm 14mm 10mm; background: #fff; color: #000; overflow: hidden; box-sizing: border-box; }
+    .sheet h1 { font-size: 20pt; font-weight: 800; text-align: center; line-height: 1.25; margin: 0 0 6mm; word-break: keep-all; overflow-wrap: anywhere; }
+    .sheet .meta-l { font-size: 12pt; font-weight: 600; text-align: left; line-height: 1.4; }
+    .sheet .meta-r { font-size: 12pt; font-weight: 600; text-align: right; line-height: 1.4; margin-bottom: 2.5mm; }
+    .sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.5pt solid #000; }
+    .sheet th, .sheet td { border: .5pt solid #000; padding: 0 1mm; text-align: center; vertical-align: middle; line-height: 1; white-space: nowrap; overflow: hidden; }
+    .sheet th { background: #EDEFF3; font-weight: 700; height: 8mm; font-size: 11pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet td svg { display: block; margin: 0 auto; width: 90%; }
+    @page { size: A4 portrait; margin: 0; }
+    @media screen { #print-area { display: none; } }
+    @media print {
+      body:not(.sheet-print) #v-stu-grade, body:not(.sheet-print) #v-adm { display: none !important; }
+      body:not(.sheet-print):after { content: "보안 정책상 인쇄할 수 없습니다."; }
+      body.sheet-print { display: block; background: #fff; min-height: 0; }
+      body.sheet-print > *:not(#print-area) { display: none !important; }
+      .sheet { break-after: page; break-inside: avoid; }
+      .sheet:last-child { break-after: auto; }
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -298,6 +320,7 @@
             <button data-tab="items" class="admin-tab">성적 항목</button>
             <button data-tab="grades" class="admin-tab">성적 관리</button>
             <button data-tab="release" class="admin-tab">공개 설정</button>
+            <button data-tab="sign" class="admin-tab">서명·출력</button>
             <button data-tab="account" class="admin-tab">계정</button>
             <button data-tab="teachers" id="tab-btn-teachers" class="admin-tab hidden">교사 관리</button>
           </div>
@@ -424,6 +447,37 @@
             <div id="release-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
           </div>
 
+          <!-- ---------- 탭: 서명·출력 ---------- -->
+          <div id="tab-sign" class="admin-panel hidden space-y-6">
+            <form id="f-settings" class="border border-slate-200 rounded-2xl p-5" autocomplete="off">
+              <h4 class="font-bold text-navy-900">확인표 머리글</h4>
+              <p id="set-guide" class="text-xs text-slate-500 mt-1 mb-4"></p>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-[1fr_120px_120px_180px_auto] gap-3 items-end">
+                <div class="sm:col-span-2 lg:col-span-1"><label class="label" for="set-exam">평가명</label><input id="set-exam" type="text" maxlength="60" required class="field field-sm" placeholder="예) 국어 수행평가 성적 확인표"></div>
+                <div><label class="label" for="set-year">학년도</label><input id="set-year" type="number" min="2000" max="2100" required class="field field-sm"></div>
+                <div><label class="label" for="set-sem">학기</label><select id="set-sem" class="field field-sm"><option value="1">1학기</option><option value="2">2학기</option></select></div>
+                <div><label class="label" for="set-teacher">담당교사 성명</label><input id="set-teacher" type="text" maxlength="20" required class="field field-sm"></div>
+                <button class="btn btn-primary btn-md">저장</button>
+              </div>
+            </form>
+
+            <div>
+              <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+                <div class="flex items-center gap-2">
+                  <h4 class="font-bold text-navy-900 shrink-0">성적 확인표</h4>
+                  <select id="sign-class" class="field field-sm w-auto" aria-label="학급 선택"></select>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-print-all" class="btn btn-ghost btn-md">전체 학급 PDF·인쇄</button>
+                  <button id="btn-print-one" class="btn btn-primary btn-md">이 학급 PDF·인쇄</button>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mb-3">인쇄 창의 대상(프린터)에서 <b>PDF로 저장</b>을 고르면 PDF 파일이 됩니다. 학급마다 A4 한 쪽으로 나오고, 이름은 가림 없이 인쇄됩니다.</p>
+              <div id="sign-status" class="mb-4"></div>
+              <div id="sign-preview" class="bg-slate-100 rounded-2xl p-3 sm:p-5 overflow-hidden"></div>
+            </div>
+          </div>
+
           <!-- ---------- 탭: 계정 ---------- -->
           <div id="tab-account" class="admin-panel hidden">
             <div class="max-w-md">
@@ -492,6 +546,9 @@
     </div>
   </div>
 </div>
+
+<!-- 인쇄 전용 영역 (화면에는 보이지 않음) -->
+<div id="print-area"></div>
 
 <!-- 공용 입력 모달 -->
 <div id="modal" class="hidden fixed inset-0 bg-navy-900/60 backdrop-blur-sm z-40 flex items-end sm:items-center justify-center sm:p-4">
@@ -578,7 +635,7 @@ const HERO = {
   'v-stu-login': ['성적 조회', '선생님께 받은 수업 코드로 접속해, 본인 확인 후 성적과 피드백을 확인하세요.'],
   'v-stu-grade': ['조회 결과', '본인의 성적 정보입니다. 주변에 화면이 노출되지 않도록 주의해 주세요.'],
   'v-adm-login': ['교사 서비스', '회원가입 후 나만의 수업 코드로 학생 명단과 성적을 관리하세요.'],
-  'v-adm': ['관리자 대시보드', '학생 명단, 성적 항목, 성적, 공개 설정을 한곳에서 관리하세요.']
+  'v-adm': ['관리자 대시보드', '학생 명단, 성적, 공개 설정, 성적 확인 서명을 한곳에서 관리하세요.']
 };
 function show(view) {
   VIEWS.forEach((v) => $(v).classList.toggle('hidden', v !== view));
@@ -662,7 +719,8 @@ const SEC_PAGES = [
   { title: '개인정보 보호 안내', body: [
     '성적은 <b class="text-navy-900">본인 확인을 마친 학생 본인에게만</b> 제공되며, 다른 학생의 정보는 어떤 경우에도 조회되지 않습니다.',
     '화면에는 이름의 일부를 가려(예: 홍*동) 표시합니다.',
-    '성적 화면의 <b class="text-navy-900">캡처·촬영·공유를 삼가</b> 주세요. 인쇄 기능은 차단되어 있습니다.'] },
+    '성적 화면의 <b class="text-navy-900">캡처·촬영·공유를 삼가</b> 주세요. 학생 화면의 인쇄 기능은 차단되어 있습니다.',
+    '성적 확인 서명은 <b class="text-navy-900">담당 선생님의 학급별 성적 확인표</b>에 이름·점수와 함께 실립니다.'] },
   { title: '계정 보안 안내', body: [
     '비밀번호는 <b class="text-navy-900">암호화(해시)되어 저장</b>되며, 선생님을 포함한 누구도 원래 비밀번호를 볼 수 없습니다.',
     '생일·전화번호 등 <b class="text-navy-900">쉽게 추측되는 비밀번호는 피하고</b>, 다른 사람에게 알려 주지 마세요.',
@@ -990,10 +1048,98 @@ function renderMyGrade(r) {
       </div>
       <p class="whitespace-pre-wrap text-slate-700 leading-relaxed">${g.feedback ? esc(g.feedback) : '<span class="text-slate-400">등록된 피드백이 없습니다.</span>'}</p>
     </div>
+    ${signCardHtml(r.sign)}
     <div class="flex gap-2 items-start text-xs text-slate-500 bg-white/70 border border-slate-200 rounded-2xl px-4 py-3 mt-5">
       <svg class="w-4 h-4 shrink-0 mt-0.5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg>
       <span>본 화면은 본인 확인을 거쳐 제공된 개인 성적 정보입니다. 캡처·공유를 삼가고, 조회 후에는 반드시 조회 종료를 눌러 주세요.</span>
     </div>`;
+  if (r.sign && !r.sign.signed) bindSignPad(r.sign);
+}
+
+/* ---------- 전자서명 (펜 좌표를 저장하므로 확대·인쇄해도 선명함) ---------- */
+const SIGN_W = 600, SIGN_H = 200, SIGN_MAX = 8000, SIGN_MIN_POINTS = 5;
+
+/** 'x,y x,y;x,y' 형식만 통과시켜 획 배열로 변환. 형식이 다르면 빈 배열 */
+function parseSign(text) {
+  if (!/^\d{1,3},\d{1,3}([ ;]\d{1,3},\d{1,3})*$/.test(text || '')) return [];
+  return text.split(';').map((st) => st.split(' ').map((pt) => pt.split(',').map(Number)));
+}
+const signText = (strokes) => strokes.map((st) => st.map((pt) => pt.join(',')).join(' ')).join(';');
+/** 획 → SVG path (중간점을 잇는 곡선으로 부드럽게) */
+function signPath(strokes) {
+  return strokes.map((st) => {
+    const [x0, y0] = st[0];
+    if (st.length === 1) return `M${x0} ${y0}h.1`;
+    let d = `M${x0} ${y0}`;
+    for (let i = 1; i < st.length - 1; i++) d += `Q${st[i][0]} ${st[i][1]} ${(st[i][0] + st[i + 1][0]) / 2} ${(st[i][1] + st[i + 1][1]) / 2}`;
+    return d + `L${st[st.length - 1].join(' ')}`;
+  }).join('');
+}
+/** 서명 부분만 잘라 칸에 꽉 차게 그리는 SVG */
+function signSvg(text, style = '') {
+  const strokes = parseSign(text);
+  if (!strokes.length) return '';
+  const xs = strokes.flat().map((p) => p[0]), ys = strokes.flat().map((p) => p[1]);
+  const x = Math.min(...xs) - 6, y = Math.min(...ys) - 6;
+  return `<svg viewBox="${x} ${y} ${Math.max(...xs) - x + 6} ${Math.max(...ys) - y + 6}" style="${style}" role="img" aria-label="서명"><path class="ink" d="${signPath(strokes)}"/></svg>`;
+}
+
+function signCardHtml(sign) {
+  if (!sign) return '';   // 교사가 평가명을 저장하지 않았거나 서버가 이전 버전
+  const top = `
+    <div class="bg-white rounded-3xl shadow-soft p-6 sm:p-8 mt-5 fade-up" style="animation-delay:.3s">
+      <div class="font-bold text-navy-900">성적 확인 서명</div>
+      <div class="text-sm text-slate-500 mt-1">${esc(sign.year)}학년도 ${esc(sign.semester)}학기 · ${esc(sign.examName)}</div>`;
+  if (sign.signed) return top + `
+      <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-4">
+        ${signSvg(sign.signature, 'height:64px;width:50%')}
+        <div class="text-sm text-emerald-800"><b>서명 완료</b><br>${esc(sign.signedAt)}</div>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">서명을 고쳐야 하면 담당 선생님께 서명 취소를 요청하세요.</p>
+    </div>`;
+  return top + `
+      ${sign.stale ? '<p class="mt-3 text-sm font-semibold text-amber-700 bg-amber-50 rounded-xl px-4 py-3">서명한 뒤 성적이 바뀌었습니다. 바뀐 성적을 확인하고 다시 서명해 주세요.</p>' : ''}
+      <label class="mt-4 flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+        <input id="sign-agree" type="checkbox" class="w-5 h-5 accent-blue-600 shrink-0"> <span>위 성적을 확인했으며, 이상이 없습니다.</span></label>
+      <p class="text-sm text-slate-500 mt-4 mb-2">아래 칸에 손가락이나 마우스로 이름을 적어 주세요.</p>
+      <svg id="sign-pad" class="sign-pad" viewBox="0 0 ${SIGN_W} ${SIGN_H}" aria-label="서명 입력 칸"><path id="sign-ink" class="ink" d=""/></svg>
+      <div class="flex gap-2 mt-3">
+        <button id="btn-sign-clear" type="button" class="btn btn-ghost btn-lg flex-1">지우기</button>
+        <button id="btn-sign-submit" type="button" class="btn btn-primary btn-lg flex-[2]">서명 제출</button>
+      </div>
+    </div>`;
+}
+
+function bindSignPad(sign) {
+  const pad = $('sign-pad'), ink = $('sign-ink');
+  let strokes = [], cur = null;
+  const draw = () => ink.setAttribute('d', strokes.length ? signPath(strokes) : '');
+  const add = (e) => {
+    // 테두리를 뺀 안쪽 기준 좌표 → 600×200 좌표
+    const b = pad.getBoundingClientRect();
+    const fit = (v, max) => Math.min(max, Math.max(0, Math.round(v)));
+    const pt = [fit((e.clientX - b.left - pad.clientLeft) / pad.clientWidth * SIGN_W, SIGN_W), fit((e.clientY - b.top - pad.clientTop) / pad.clientHeight * SIGN_H, SIGN_H)];
+    const last = cur[cur.length - 1];
+    if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 4) cur.push(pt);
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    if (cur || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    cur = []; strokes.push(cur); add(e); draw();
+  });
+  pad.addEventListener('pointermove', (e) => { if (cur && pad.hasPointerCapture(e.pointerId)) { add(e); draw(); } });
+  ['pointerup', 'pointercancel'].forEach((ev) => pad.addEventListener(ev, () => { cur = null; }));
+  $('btn-sign-clear').addEventListener('click', () => { strokes = []; cur = null; draw(); });
+  $('btn-sign-submit').addEventListener('click', () => run(async () => {
+    if (!$('sign-agree').checked) throw new Error('성적을 확인했다는 문구에 체크해 주세요.');
+    if (strokes.flat().length < SIGN_MIN_POINTS) throw new Error('서명 칸에 이름을 적어 주세요.');
+    const signature = signText(strokes);
+    if (signature.length > SIGN_MAX) throw new Error('서명이 너무 복잡합니다. 지우고 간단히 다시 적어 주세요.');
+    await api('submitSignature', { sessionToken: stuSession.get(), gradeFp: sign.gradeFp, signature });
+    await loadMyGrade();
+    toast('서명을 제출했습니다.', 'success');
+  }));
 }
 
 function studentLogout(showMsg = true) {
@@ -1016,7 +1162,7 @@ const tchSession = {
   clear: () => { sessionStorage.removeItem('tchToken'); sessionStorage.removeItem('tchId'); }
 };
 // 대시보드 데이터는 메모리에만 보관
-const state = { me: null, students: [], grades: { items: [], rows: [] }, release: [], teachers: [], showNames: false, itemDraft: [] };
+const state = { me: null, students: [], grades: { items: [], rows: [] }, release: [], teachers: [], showNames: false, itemDraft: [], settings: null, signCount: 0, signPage: null };
 const nameView = (n) => (state.showNames ? esc(n) : esc(maskName(n)));
 const teacherApi = (action, payload = {}) => api(action, { teacherToken: tchSession.get(), ...payload });
 
@@ -1063,20 +1209,21 @@ $('f-signup').addEventListener('submit', (e) => {
 
 function teacherLogout(showMsg = true) {
   tchSession.clear();
-  Object.assign(state, { me: null, students: [], grades: { items: [], rows: [] }, release: [], teachers: [], itemDraft: [] });
-  ['stu-tbody', 'grade-tbody', 'grade-thead', 'release-list', 'tch-tbody', 'items-list'].forEach((id) => { $(id).innerHTML = ''; });
+  Object.assign(state, { me: null, students: [], grades: { items: [], rows: [] }, release: [], teachers: [], itemDraft: [], settings: null, signCount: 0, signPage: null });
+  ['stu-tbody', 'grade-tbody', 'grade-thead', 'release-list', 'tch-tbody', 'items-list', 'sign-status', 'sign-preview', 'print-area'].forEach((id) => { $(id).innerHTML = ''; });
   setAuthTab(false);
   show('v-adm-login');
   if (showMsg) toast('로그아웃되었습니다.');
 }
 $('btn-adm-logout').addEventListener('click', () => teacherLogout());
 $('btn-adm-refresh').addEventListener('click', () => run(loadDashboard));
-$('chk-show-names').addEventListener('change', (e) => { state.showNames = e.target.checked; renderStudents(); renderGrades(); renderTeachers(); });
+$('chk-show-names').addEventListener('change', (e) => { state.showNames = e.target.checked; renderStudents(); renderGrades(); renderTeachers(); renderSignPage(); });
 
 // 탭 전환
 document.querySelectorAll('.admin-tab').forEach((btn) => btn.addEventListener('click', () => {
   document.querySelectorAll('.admin-tab').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.admin-panel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + btn.dataset.tab));
+  if (btn.dataset.tab === 'sign') run(loadSignPage);
 }));
 
 async function loadDashboard() {
@@ -1087,13 +1234,17 @@ async function loadDashboard() {
   state.release = r.release;
   state.teachers = r.teachers || [];
   state.itemDraft = r.grades.items.map((n) => ({ name: n, from: n }));
+  state.settings = r.settings || null;
+  state.signCount = r.signCount || 0;
   renderMe();
+  renderSettings();
   renderClassFilters();
   renderStudents();
   renderItems();
   renderGrades();
   renderRelease();
   renderTeachers();
+  if (!$('tab-sign').classList.contains('hidden')) await loadSignPage();
 }
 
 /* ---------- 내 정보 / 수업 코드 ---------- */
@@ -1137,6 +1288,7 @@ function renderClassFilters() {
   const keep = (el, html, fallback, extra = []) => { const v = el.value; el.innerHTML = html; el.value = list.includes(v) || extra.includes(v) ? v : fallback; };
   keep($('stu-filter'), `<option value="">전체 학급</option>` + opts, '');
   keep($('grade-filter'), opts || `<option value="">학급 없음</option>`, list[0] || '');
+  keep($('sign-class'), opts || `<option value="">학급 없음</option>`, list[0] || '');
   keep($('tpl-class'), `<option value="">전체 학급 (학생 명단 포함)</option>` + opts + `<option value="__empty">빈 양식 (머리글만)</option>`, '', ['__empty']);
 }
 $('stu-filter').addEventListener('change', renderStudents);
@@ -1412,6 +1564,143 @@ $('release-list').addEventListener('change', (e) => {
 });
 $('btn-release-all-on').addEventListener('click', () => { if (confirm('모든 학급의 성적을 공개할까요?')) run(() => setRelease('ALL', true)); });
 $('btn-release-all-off').addEventListener('click', () => run(() => setRelease('ALL', false)));
+
+/* ---------- 서명·출력 ---------- */
+/** 저장된 값이 없으면 오늘 날짜로 학년도·학기를 추정(1~2월은 전년도 2학기) */
+function defaultSettings() {
+  const d = new Date(), m = d.getMonth() + 1;
+  return { examName: '', year: d.getFullYear() - (m <= 2 ? 1 : 0), semester: m >= 3 && m <= 7 ? 1 : 2, teacherName: state.me.name };
+}
+function renderSettings() {
+  const st = state.settings || defaultSettings();
+  $('set-exam').value = st.examName; $('set-year').value = st.year; $('set-sem').value = st.semester; $('set-teacher').value = st.teacherName;
+  $('set-guide').textContent = state.settings
+    ? '학생 화면에 서명란이 열려 있습니다. 성적을 공개한 학급의 학생이 성적 확인 후 서명할 수 있습니다.'
+    : '평가명을 저장하면 학생 성적 화면에 서명란이 열립니다.';
+}
+
+$('f-settings').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const next = { examName: $('set-exam').value.trim(), year: Number($('set-year').value), semester: Number($('set-sem').value), teacherName: $('set-teacher').value.trim() };
+  const save = async (resetSignatures) => {
+    await teacherApi('saveSettings', { ...next, resetSignatures });
+    await loadDashboard();
+    toast(resetSignatures ? '저장하고 기존 서명을 모두 지웠습니다.' : '저장했습니다.', 'success');
+  };
+  const old = state.settings;
+  const renamed = old && (old.examName !== next.examName || old.year !== next.year || old.semester !== next.semester);
+  if (!renamed || !state.signCount) { run(() => save(false)); return; }
+  // 이미 받은 서명이 있으면 새 평가인지 표기 수정인지 확인
+  openModal('기존 서명을 어떻게 할까요?', `
+    <p class="text-sm text-slate-600 mb-4">받아 둔 서명이 ${esc(state.signCount)}건 있습니다.</p>
+    <label class="flex gap-3 border border-slate-200 rounded-xl p-4 mb-2 cursor-pointer"><input type="radio" name="sign-keep" value="keep" class="accent-blue-600">
+      <span class="text-sm"><b class="text-navy-900">같은 평가의 표기만 수정</b><br>기존 서명을 그대로 둡니다.</span></label>
+    <label class="flex gap-3 border border-slate-200 rounded-xl p-4 cursor-pointer"><input type="radio" name="sign-keep" value="reset" class="accent-blue-600">
+      <span class="text-sm"><b class="text-navy-900">새 평가 시작</b><br>모든 학급의 기존 서명을 지웁니다. 되돌릴 수 없으니 확인표를 먼저 PDF로 저장하세요.</span></label>`,
+    async () => {
+      const pick = document.querySelector('input[name="sign-keep"]:checked');
+      if (!pick) throw new Error('둘 중 하나를 선택하세요.');
+      await save(pick.value === 'reset');
+    });
+});
+
+const signedOf = (page) => page.rows.filter((r) => r.signed).length;
+
+/** 확인표 1쪽(1학급). 학생 수에 맞춰 행 높이를 조절해 항상 A4 한 쪽에 담음 */
+function sheetHtml(page, st, showNames) {
+  const rowMm = Math.min(9, 218 / Math.max(1, page.rows.length));
+  const fontPt = Math.min(11, rowMm * 1.9).toFixed(1);
+  const td = `style="height:${rowMm.toFixed(2)}mm;font-size:${fontPt}pt"`;
+  return `<div class="sheet">
+    <h1>${esc(st.examName)}</h1>
+    <div class="meta-l">${esc(st.year)}학년도 ${esc(st.semester)}학기 ${esc(page.grade)}학년 ${esc(page.cls)}반</div>
+    <div class="meta-r">담당교사 : ${esc(st.teacherName)}</div>
+    <table>
+      <colgroup><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:23%"><col style="width:15%"><col style="width:32%"></colgroup>
+      <thead><tr><th>학년</th><th>반</th><th>번호</th><th>성명</th><th>점수</th><th>성적확인서명</th></tr></thead>
+      <tbody>${page.rows.map((r) => `<tr><td ${td}>${esc(page.grade)}</td><td ${td}>${esc(page.cls)}</td><td ${td}>${esc(r.number)}</td><td ${td}>${esc(showNames ? r.name : maskName(r.name))}</td><td ${td}>${esc(r.total)}</td><td ${td}>${signSvg(r.signature, `height:${(rowMm - 0.8).toFixed(2)}mm`)}</td></tr>`).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+async function loadSignPage() {
+  const target = $('sign-class').value;
+  state.signPage = null;
+  if (target) {
+    const r = await teacherApi('getSignSheet', { targetClass: target });
+    state.signPage = r.pages[0] || null;
+  }
+  renderSignPage();
+}
+
+function renderSignPage() {
+  const page = state.signPage;
+  $('btn-print-one').disabled = $('btn-print-all').disabled = !state.settings || !page;
+  if (!page) {
+    $('sign-status').innerHTML = '';
+    $('sign-preview').innerHTML = '<p class="text-sm text-slate-400 text-center py-10">이 학급에 등록된 학생이 없습니다.</p>';
+    return;
+  }
+  const nums = (list) => list.map((r) => r.number).join(', ');
+  const signed = page.rows.filter((r) => r.signed), stale = page.rows.filter((r) => r.stale), none = page.rows.filter((r) => !r.signed && !r.stale);
+  $('sign-status').innerHTML = `
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+      <span class="font-bold text-navy-900">서명 ${signed.length} / ${page.rows.length}명</span>
+      ${none.length ? `<span class="text-slate-600">미서명: ${esc(nums(none))}번</span>` : ''}
+      ${stale.length ? `<span class="text-amber-700 font-semibold">성적 변경으로 재서명 필요: ${esc(nums(stale))}번</span>` : ''}
+      ${signed.length ? `<span class="flex items-center gap-2"><select id="sign-cancel-id" class="field field-sm w-auto" aria-label="서명을 취소할 학생">${signed.map((r) => `<option value="${esc(r.studentId)}">${esc(r.number)}번 ${nameView(r.name)}</option>`).join('')}</select><button id="btn-sign-cancel" class="btn btn-ghost btn-sm">서명 취소</button></span>` : ''}
+    </div>`;
+  $('sign-preview').innerHTML = `<div id="sheet-scale" class="w-fit mx-auto shadow-soft">${sheetHtml(page, state.settings || { ...defaultSettings(), examName: '(평가명을 저장하세요)' }, state.showNames)}</div>`;
+  fitPreview();
+}
+/** 미리보기를 화면 너비에 맞춰 축소 */
+function fitPreview() {
+  const box = $('sign-preview'), el = $('sheet-scale');
+  if (!el || !box.clientWidth) return;
+  const pad = parseFloat(getComputedStyle(box).paddingLeft) * 2;
+  el.style.zoom = Math.min(1, (box.clientWidth - pad) / 794);
+}
+window.addEventListener('resize', fitPreview);
+
+$('sign-class').addEventListener('change', () => run(loadSignPage));
+$('sign-status').addEventListener('click', (e) => {
+  if (!e.target.closest('#btn-sign-cancel')) return;
+  const id = $('sign-cancel-id').value;
+  if (!confirm(`${id} 학생의 서명을 취소할까요?\n학생이 다시 서명해야 합니다.`)) return;
+  run(async () => { await teacherApi('cancelSignature', { studentId: id }); await loadDashboard(); toast('서명을 취소했습니다.', 'success'); });
+});
+
+/** 최신 서명을 다시 받아 인쇄 창을 연다. 여기서 'PDF로 저장' 가능 */
+async function printSheets(target) {
+  let title = '';
+  await run(async () => {
+    const r = await teacherApi('getSignSheet', { targetClass: target });
+    if (!r.settings) throw new Error('평가명을 먼저 저장하세요.');
+    if (!r.pages.length) throw new Error('출력할 학생이 없습니다.');
+    const total = r.pages.reduce((n, p) => n + p.rows.length, 0), done = r.pages.reduce((n, p) => n + signedOf(p), 0);
+    if (done < total && !confirm(`아직 서명하지 않은 학생이 ${total - done}명 있습니다.\n서명 칸을 비운 채로 출력할까요?`)) return;
+    $('print-area').innerHTML = r.pages.map((p) => sheetHtml(p, r.settings, true)).join('');
+    const cls = target === 'ALL' ? '전체학급' : `${r.pages[0].grade}학년${r.pages[0].cls}반`;
+    title = `${r.settings.examName}_${cls}`.replace(/[\\/:*?"<>|]/g, ' ');
+    // 이름에 쓰인 글자의 글꼴을 먼저 받아 두기(실패해도 기본 글꼴로 인쇄)
+    await Promise.race([
+      Promise.all([400, 600, 700, 800].map((w) => document.fonts.load(`${w} 16px "Pretendard Variable"`, $('print-area').textContent))).catch(() => {}),
+      new Promise((ok) => setTimeout(ok, 3000))
+    ]);
+  });
+  if (!title) return;
+  const oldTitle = document.title;
+  document.title = title;   // PDF 기본 파일 이름
+  document.body.classList.add('sheet-print');
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('sheet-print');
+    document.title = oldTitle;
+    $('print-area').innerHTML = '';
+  }, { once: true });
+  window.print();
+}
+$('btn-print-one').addEventListener('click', () => printSheets($('sign-class').value));
+$('btn-print-all').addEventListener('click', () => printSheets('ALL'));
 
 /* ---------- 계정 ---------- */
 $('f-adm-pw').addEventListener('submit', (e) => {
